@@ -5,7 +5,16 @@ import { db, handleFirestoreError } from './lib/firebase';
 import { collection, onSnapshot, query, limit, orderBy, addDoc } from 'firebase/firestore';
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY1 });
+let ai: GoogleGenAI | null = null;
+try {
+  // Use a combination of possible ways to access the key
+  const apiKey = ((import.meta as any).env?.VITE_GEMINI_API_KEY1) || (process.env as any).GEMINI_API_KEY1;
+  if (apiKey && apiKey !== "undefined" && apiKey !== "USER_SPECIFIED_GEMINI_KEY") {
+    ai = new GoogleGenAI({ apiKey });
+  }
+} catch (e) {
+  console.warn("Gemini API initialization failed:", e);
+}
 
 export default function App() {
   const [nodeData, setNodeData] = useState<any>(null);
@@ -15,19 +24,26 @@ export default function App() {
 
   const runAiAnalysis = async () => {
     if (!nodeData) return;
+    if (!ai) {
+      setAiAnalysis("AI Error: GEMINI_API_KEY1 is missing. Please add it to your environment variables (e.g. Vercel Secrets).");
+      return;
+    }
     setIsAnalyzing(true);
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-3.1-flash-lite",
+        model: "gemini-2.0-flash",
+        contents: [{
+          parts: [{ text: `Latest telemetry: RSSI: ${nodeData.rssi} dBm, SNR: ${nodeData.snr} dB, Temp: ${nodeData.temperature}°C, Packets Sent: ${nodeData.packetsSent}, Packets Received: ${nodeData.packetsReceived}` }]
+        }],
         config: {
           systemInstruction: "You are a professional LoRa network engineer. Analyze the provided telemetry and give a concise, expert insight (max 2 sentences). Focus on signal health and possible range improvements.",
-        },
-        contents: [{ parts: [{ text: `Latest telemetry: RSSI: ${nodeData.rssi} dBm, SNR: ${nodeData.snr} dB, Temp: ${nodeData.temperature}°C, Packets Sent: ${nodeData.packetsSent}, Packets Received: ${nodeData.packetsReceived}` }] }],
+        }
       });
+
       setAiAnalysis(response.text || 'No insight available.');
     } catch (error) {
       console.error("AI Analysis failed:", error);
-      setAiAnalysis("Network guru unavailable. Check API key.");
+      setAiAnalysis("Network guru unavailable. Check connection or API key.");
     } finally {
       setIsAnalyzing(false);
     }
