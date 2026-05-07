@@ -1,12 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { MapPin, Thermometer, Wifi, Activity, AlertTriangle } from 'lucide-react';
+import { MapPin, Thermometer, Wifi, Activity, AlertTriangle, BrainCircuit } from 'lucide-react';
 import { db, handleFirestoreError } from './lib/firebase';
 import { collection, onSnapshot, query, limit, orderBy, addDoc } from 'firebase/firestore';
+import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY1 });
 
 export default function App() {
   const [nodeData, setNodeData] = useState<any>(null);
   const [isInjecting, setIsInjecting] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<string>('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const runAiAnalysis = async () => {
+    if (!nodeData) return;
+    setIsAnalyzing(true);
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3.1-flash-lite",
+        config: {
+          systemInstruction: "You are a professional LoRa network engineer. Analyze the provided telemetry and give a concise, expert insight (max 2 sentences). Focus on signal health and possible range improvements.",
+        },
+        contents: [{ parts: [{ text: `Latest telemetry: RSSI: ${nodeData.rssi} dBm, SNR: ${nodeData.snr} dB, Temp: ${nodeData.temperature}°C, Packets Sent: ${nodeData.packetsSent}, Packets Received: ${nodeData.packetsReceived}` }] }],
+      });
+      setAiAnalysis(response.text || 'No insight available.');
+    } catch (error) {
+      console.error("AI Analysis failed:", error);
+      setAiAnalysis("Network guru unavailable. Check API key.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
   const injectDummyData = async () => {
     setIsInjecting(true);
@@ -207,6 +232,29 @@ export default function App() {
                 <div className="text-xs font-bold text-neon-cyan uppercase">Nominal</div>
               </div>
             </div>
+          </div>
+
+          <div className='glass rounded-2xl p-4'>
+            <h3 className='text-[10px] uppercase tracking-widest opacity-50 mb-2 flex items-center gap-2'>
+              <BrainCircuit size={12} className="text-neon-cyan" />
+              AI Network Guru
+            </h3>
+            {aiAnalysis ? (
+              <div className="text-[10px] font-mono text-neon-cyan bg-neon-cyan/5 p-2 rounded-lg border border-neon-cyan/20 mb-2 italic">
+                "{aiAnalysis}"
+              </div>
+            ) : (
+              <div className="text-[9px] opacity-40 mb-2 italic">
+                Ready for signal diagnostics...
+              </div>
+            )}
+            <button 
+              onClick={runAiAnalysis}
+              disabled={isAnalyzing || !nodeData}
+              className="w-full py-2 bg-space-purple/40 border border-neon-cyan/30 text-neon-cyan text-[10px] uppercase font-bold tracking-widest rounded-lg hover:bg-neon-cyan/20 transition-all disabled:opacity-50"
+            >
+              {isAnalyzing ? 'Processing...' : 'Run AI Diagnostic'}
+            </button>
           </div>
 
           <div className='glass rounded-2xl p-4'>
