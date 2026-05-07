@@ -1,0 +1,6 @@
+{
+  "name": "LoRa Signal Mapping System",
+  "description": "Futuristic IoT dashboard for real-time LoRa signal strength mapping and environmental analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

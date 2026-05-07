@@ -1,0 +1,32 @@
+{
+  "entities": {
+    "NodeData": {
+      "title": "Node Data",
+      "description": "Real-time data from a LoRa node",
+      "type": "object",
+      "properties": {
+        "nodeId": { "type": "string" },
+        "rssi": { "type": "number" },
+        "snr": { "type": "number" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "temperature": { "type": "number" },
+        "humidity": { "type": "number" },
+        "packetsSent": { "type": "number" },
+        "packetsReceived": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nodeId", "rssi", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/nodes/{nodeId}/data/{dataId}": {
+      "schema": "NodeData",
+      "description": "Historical data points for a LoRa node"
+    },
+    "/nodes/{nodeId}": {
+      "schema": "NodeData",
+      "description": "Latest status of a LoRa node"
+    }
+  }
+}
