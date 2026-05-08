@@ -535,6 +535,32 @@ export default function App() {
         </div>
       </main>
 
+      {/* Connection Status Footer */}
+      <footer className="mt-auto flex items-center justify-between border-t border-white/5 px-4 py-3 bg-black/40 backdrop-blur-md">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="relative flex items-center justify-center">
+              <div className="w-2 h-2 bg-neon-cyan rounded-full animate-pulse shadow-[0_0_10px_rgba(0,245,212,0.8)]" />
+              <div className="absolute w-4 h-4 border border-neon-cyan/50 rounded-full animate-ping" />
+            </div>
+            <span className="text-[10px] font-black tracking-[0.25em] text-neon-cyan uppercase">LoRa Successfully Connected</span>
+          </div>
+          <div className="h-3 w-px bg-white/10" />
+          <div className="flex items-center gap-3 text-[9px] font-mono">
+            <span className="text-white/40 uppercase">Mode:</span>
+            <span className="text-neon-cyan">Real-time Stream</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 opacity-40">
+           <div className="flex items-center gap-1.5">
+             <div className="w-1 h-1 rounded-full bg-neon-cyan"></div>
+             <span className="text-[8px] font-mono text-white tracking-widest uppercase">Encryption: AES-128</span>
+           </div>
+           <div className="text-[8px] font-mono text-white tracking-widest uppercase italic">v2.4.9-Stable</div>
+        </div>
+      </footer>
+
       {/* Background Ambience */}
       <div className="fixed inset-0 pointer-events-none -z-10">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-neon-cyan/5 rounded-full blur-[120px]" />
