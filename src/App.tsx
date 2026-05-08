@@ -277,7 +277,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full p-4 flex flex-col gap-4 bg-[#0a0a0f]">
-      <header className="flex items-center justify-between px-2">
+      <header className="flex flex-col md:flex-row items-start md:items-center justify-between px-2 gap-4">
         <div className='flex flex-col'>
             <div className="flex items-center gap-3">
               <Radar className="text-neon-cyan animate-spin-slow" size={24} />
@@ -288,7 +288,7 @@ export default function App() {
                 {analysis?.decision || 'Initializing Engine...'}
             </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button 
             onClick={exportToCSV}
             className="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-2 rounded-xl text-[10px] font-mono uppercase tracking-wider hover:bg-neon-cyan/10 hover:border-neon-cyan/30 transition-all text-white/40 hover:text-neon-cyan group"
@@ -396,7 +396,7 @@ export default function App() {
 
         {/* Center: Intelligence Heatmap & Stats */}
         <div className="lg:col-span-6 flex flex-col gap-4 min-h-[500px] lg:min-h-0">
-          <div className="flex-1 glass rounded-3xl relative overflow-hidden flex flex-col items-stretch border-neon-cyan/20">
+          <div className="flex-1 min-h-[300px] sm:min-h-[400px] glass rounded-3xl relative overflow-hidden flex flex-col items-stretch border-neon-cyan/20">
             <div className='absolute top-4 left-4 z-20 flex flex-col gap-2'>
               <div className='flex gap-2'>
                 <div className='px-3 py-1 bg-black/80 rounded-full text-[10px] uppercase font-bold tracking-widest border border-white/10 flex items-center gap-2'>
@@ -438,8 +438,8 @@ export default function App() {
               </div>
             </div>
 
-            <div className='absolute bottom-4 left-4 right-4 glass rounded-2xl flex items-center justify-between px-6 py-3 z-20 border-white/5'>
-                <div className='flex gap-8'>
+            <div className='absolute bottom-4 left-2 right-2 sm:left-4 sm:right-4 glass rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-3 z-20 border-white/5 gap-3 sm:gap-0'>
+                <div className='flex gap-4 sm:gap-8 w-full sm:w-auto justify-between sm:justify-start'>
                   <div className='text-left'>
                       <div className='text-[8px] opacity-40 uppercase font-bold tracking-widest'>Lat-Coord</div>
                       <div className='font-mono text-xs text-neon-cyan'>{nodeData?.latitude?.toFixed(6) ?? '0.000000'}</div>
@@ -449,12 +449,12 @@ export default function App() {
                       <div className='font-mono text-xs text-neon-cyan'>{nodeData?.longitude?.toFixed(6) ?? '0.000000'}</div>
                   </div>
                 </div>
-                <div className='flex gap-8'>
-                  <div className='text-right'>
+                <div className='flex gap-4 sm:gap-8 w-full sm:w-auto justify-between sm:justify-end'>
+                  <div className='text-left sm:text-right'>
                       <div className='text-[8px] opacity-40 uppercase font-bold tracking-widest'>Active Propagation</div>
                       <div className='font-mono text-xs text-soft-lavender'>{history.length} Clusters</div>
                   </div>
-                  <div className='text-right'>
+                  <div className='text-left sm:text-right'>
                       <div className='text-[8px] opacity-40 uppercase font-bold tracking-widest'>Gtw Node</div>
                       <div className='font-mono text-xs text-electric-amber'>UHF-X1</div>
                   </div>
@@ -536,28 +536,28 @@ export default function App() {
       </main>
 
       {/* Connection Status Footer */}
-      <footer className="mt-auto flex items-center justify-between border-t border-white/5 px-4 py-3 bg-black/40 backdrop-blur-md">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
+      <footer className="mt-auto flex flex-col md:flex-row items-center justify-between border-t border-white/5 px-4 py-3 bg-black/40 backdrop-blur-md gap-3">
+        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 w-full md:w-auto">
+          <div className="flex items-center gap-2 w-full justify-center sm:justify-start">
             <div className="relative flex items-center justify-center">
               <div className="w-2 h-2 bg-neon-cyan rounded-full animate-pulse shadow-[0_0_10px_rgba(0,245,212,0.8)]" />
               <div className="absolute w-4 h-4 border border-neon-cyan/50 rounded-full animate-ping" />
             </div>
-            <span className="text-[10px] font-black tracking-[0.25em] text-neon-cyan uppercase">LoRa Successfully Connected</span>
+            <span className="text-[10px] font-black tracking-[0.25em] text-neon-cyan uppercase text-center">LoRa Successfully Connected</span>
           </div>
-          <div className="h-3 w-px bg-white/10" />
-          <div className="flex items-center gap-3 text-[9px] font-mono">
+          <div className="hidden sm:block h-3 w-px bg-white/10" />
+          <div className="flex items-center gap-3 text-[9px] font-mono justify-center w-full sm:w-auto">
             <span className="text-white/40 uppercase">Mode:</span>
             <span className="text-neon-cyan">Real-time Stream</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 opacity-40">
+        <div className="flex items-center justify-center gap-4 opacity-40 w-full md:w-auto mt-2 md:mt-0">
            <div className="flex items-center gap-1.5">
              <div className="w-1 h-1 rounded-full bg-neon-cyan"></div>
-             <span className="text-[8px] font-mono text-white tracking-widest uppercase">Encryption: AES-128</span>
+             <span className="text-[8px] font-mono text-white tracking-widest uppercase truncate">Encryption: AES-128</span>
            </div>
-           <div className="text-[8px] font-mono text-white tracking-widest uppercase italic">v2.4.9-Stable</div>
+           <div className="text-[8px] font-mono text-white tracking-widest uppercase italic whitespace-nowrap">v2.4.9-Stable</div>
         </div>
       </footer>
 
@@ -712,13 +712,10 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
       </svg>
 
       {/* Stats Overlay */}
-      <div className="absolute bottom-4 left-4 flex flex-col gap-1 p-3 glass rounded-xl border border-white/5 font-mono">
+      <div className="absolute top-4 right-4 flex flex-col gap-1 p-2 glass rounded-xl border border-white/5 font-mono shadow-2xl backdrop-blur-md">
         <div className="text-[10px] text-neon-cyan flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-pulse" />
-          ACTIVE LINK: {tx.rssi} dBm
-        </div>
-        <div className="text-[8px] opacity-40 uppercase">
-          Lat: {tx.latitude.toFixed(4)} / Lon: {tx.longitude.toFixed(4)}
+          LINK: {tx.rssi} dBm
         </div>
       </div>
     </div>
