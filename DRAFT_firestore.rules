@@ -1,0 +1,55 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net: Deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives & Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Pillar 2: Validation Blueprint (NodeData)
+    // Enforces strict schema and type safety.
+    function isValidNodeData(data) {
+      let requiredFields = ['nodeId', 'rssi', 'snr', 'latitude', 'longitude', 'timestamp', 'createdAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.keys().size() >= 7 && data.keys().size() <= 13
+        && data.nodeId is string && data.nodeId.size() >= 1 && data.nodeId.size() <= 64
+        && data.rssi is number && data.rssi >= -150 && data.rssi <= 0
+        && data.snr is number && data.snr >= -40 && data.snr <= 40
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.createdAt == request.time;
+    }
+
+    // Nodes match block
+    match /nodes/{nodeId} {
+      // Basic ID poisoning guard
+      allow get: if isValidId(nodeId);
+      
+      // Data subcollection history
+      match /data/{dataId} {
+        // Pillar 8: Secure List Queries
+        // Publicly readable for the explorer, but gated by ID validation
+        allow read: if isValidId(nodeId) && isValidId(dataId);
+
+        // Pillar 1 & 2: Relational Integrity & Schema Validation
+        // Create only allowed if metadata matches path and payload is valid.
+        allow create: if isValidId(nodeId) 
+          && isValidNodeData(incoming())
+          && incoming().nodeId == nodeId;
+        
+        // Pillar 9 & 10: Immutability & Temporal Integrity
+        // History points are immutable once written.
+        allow update, delete: if false;
+      }
+    }
+  }
+}

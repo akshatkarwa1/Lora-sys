@@ -2,31 +2,62 @@
   "entities": {
     "NodeData": {
       "title": "Node Data",
-      "description": "Real-time data from a LoRa node",
+      "description": "Real-time telemetry and signal metrics from a LoRa node. Essential for mapping coverage and network health.",
       "type": "object",
       "properties": {
-        "nodeId": { "type": "string" },
-        "rssi": { "type": "number" },
-        "snr": { "type": "number" },
-        "latitude": { "type": "number" },
-        "longitude": { "type": "number" },
-        "temperature": { "type": "number" },
-        "humidity": { "type": "number" },
-        "packetsSent": { "type": "number" },
-        "packetsReceived": { "type": "number" },
-        "timestamp": { "type": "string", "format": "date-time" }
+        "nodeId": { 
+          "type": "string",
+          "description": "Unique identifier for the LoRa node."
+        },
+        "rssi": { 
+          "type": "number",
+          "description": "Received Signal Strength Indicator in dBm. Ranges typically -130 to -30."
+        },
+        "snr": { 
+          "type": "number",
+          "description": "Signal-to-Noise Ratio in dB."
+        },
+        "latitude": { 
+          "type": "number",
+          "description": "GPS latitude coordinate."
+        },
+        "longitude": { 
+          "type": "number",
+          "description": "GPS longitude coordinate."
+        },
+        "temperature": { 
+          "type": "number",
+          "description": "Ambient temperature in Celsius."
+        },
+        "humidity": { 
+          "type": "number",
+          "description": "Relative humidity percentage."
+        },
+        "packetsSent": { 
+          "type": "number",
+          "description": "Running total of packets transmitted by the node."
+        },
+        "packetsReceived": { 
+          "type": "number",
+          "description": "Running total of packets successfully received by the gateway."
+        },
+        "timestamp": { 
+          "type": "string", 
+          "format": "date-time",
+          "description": "ISO 8601 string representation of when the data was recorded."
+        }
       },
-      "required": ["nodeId", "rssi", "timestamp"]
+      "required": ["nodeId", "rssi", "snr", "latitude", "longitude", "timestamp"]
     }
   },
   "firestore": {
-    "/nodes/{nodeId}/data/{dataId}": {
+    "/nodes1/{nodeId}/data/{dataId}": {
       "schema": "NodeData",
-      "description": "Historical data points for a LoRa node"
+      "description": "Sub-collection containing the time-series history of telemetry for a specific node."
     },
-    "/nodes/{nodeId}": {
+    "/nodes1/{nodeId}": {
       "schema": "NodeData",
-      "description": "Latest status of a LoRa node"
+      "description": "Optional latest status document for the node."
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "LoRa SYS",
+  "name": "lora-sys",
   "description": "Futuristic IoT dashboard for real-time LoRa signal strength mapping and environmental analytics.",
   "requestFramePermissions": [],
   "majorCapabilities": []
