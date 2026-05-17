@@ -1,11 +1,30 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth();
+// Gracefully load config: use the JSON file if available (in AI Studio), otherwise fallback to Vercel env vars
+const configModules = import.meta.glob('../../firebase-applet-config.json', { eager: true });
+let firebaseConfig: any = {};
+
+if (Object.keys(configModules).length > 0) {
+  firebaseConfig = (configModules['../../firebase-applet-config.json'] as any).default || configModules['../../firebase-applet-config.json'];
+} else {
+  firebaseConfig = {
+    apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || (process.env as any).FIREBASE_API_KEY,
+    authDomain: (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || (process.env as any).FIREBASE_AUTH_DOMAIN,
+    projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || (process.env as any).FIREBASE_PROJECT_ID,
+    storageBucket: (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET || (process.env as any).FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID || (process.env as any).FIREBASE_MESSAGING_SENDER_ID,
+    appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || (process.env as any).FIREBASE_APP_ID,
+    firestoreDatabaseId: (import.meta as any).env?.VITE_FIREBASE_DATABASE_ID || (process.env as any).FIREBASE_DATABASE_ID || "(default)",
+  };
+}
+
+const isConfigValid = firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== "MISSING_API_KEY";
+
+export const app = isConfigValid ? initializeApp(firebaseConfig) : null;
+export const db = app ? getFirestore(app, firebaseConfig.firestoreDatabaseId || "(default)") : null as any;
+export const auth = app ? getAuth() : null as any;
 
 enum OperationType {
   CREATE = 'create',
@@ -52,6 +71,10 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 }
 
 async function testConnection() {
+  if (!db) {
+    console.warn("Firebase config is invalid or missing. Running in mock/disconnected mode.");
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {

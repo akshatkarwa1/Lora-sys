@@ -120,6 +120,10 @@ export default function App() {
     const parentPath = 'nodes1/node1';
     const dataPath = `${parentPath}/data`;
     try {
+      if (!db) {
+        alert("Firebase is not connected (Missing API Key). Cannot inject dummy data.");
+        return;
+      }
       console.log("Attempting to inject data to:", dataPath);
       
       // Calculate new position based on last point to ensure ~100m shift (0.0009 degrees)
@@ -147,6 +151,9 @@ export default function App() {
       }, { merge: true });
 
       // 2. Add the telemetry point
+      if (!db) {
+        throw new Error("Firebase database is not connected. API key might be missing.");
+      }
       const docRef = await addDoc(collection(db, dataPath), dummy);
       console.log("Injection successful! Doc ID:", docRef.id);
       alert(`Success! Data sent to ${dataPath}\nDocument ID: ${docRef.id}`);
@@ -239,6 +246,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!db) return;
     const path = 'nodes1/node1/data';
     // Latest point for top status
     const qLatest = query(collection(db, path), orderBy('timestamp', 'desc'), limit(1));
