@@ -4,30 +4,17 @@ import {
   MapPin, Thermometer, Wifi, Activity, AlertTriangle, 
   BrainCircuit, ShieldCheck, Zap, WifiOff, RefreshCcw, 
   Radar, Fingerprint, Layers, Download, FileText, FileSpreadsheet,
-  Trash2
+  Trash2, Maximize2, Minimize2, Smartphone
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { db, handleFirestoreError } from './lib/firebase';
 import { collection, onSnapshot, query, limit, orderBy, addDoc, serverTimestamp, setDoc, doc } from 'firebase/firestore';
-import { GoogleGenAI } from "@google/genai";
 import { TelemetryData, AnalysisResults, Alert } from './types';
 import { analyzeSignal } from './lib/analytics';
 import { SignalMetric, ReliabilityRing } from './components/analytics/SignalGauges';
 import { RFCharts } from './components/analytics/RFCharts';
 import { DecisionEnginePanel, AlertsHistory } from './components/analytics/AppPanels';
-
-let ai: GoogleGenAI | null = null;
-const OPENROUTER_API_KEY = ((import.meta as any).env?.VITE_OPENROUTER_API_KEY) || (process.env as any).OPENROUTER_API_KEY;
-
-try {
-  const apiKey = ((import.meta as any).env?.VITE_GEMINI_API_KEY1) || (process.env as any).GEMINI_API_KEY1 || (process.env as any).GEMINI_API_KEY;
-  if (apiKey && apiKey !== "undefined" && apiKey !== "USER_SPECIFIED_GEMINI_KEY" && apiKey !== "MY_GEMINI_API_KEY") {
-    ai = new GoogleGenAI({ apiKey });
-  }
-} catch (e) {
-  console.warn("Gemini API initialization failed:", e);
-}
 
 export default function App() {
   const [nodeData, setNodeData] = useState<TelemetryData | null>(null);
@@ -36,6 +23,27 @@ export default function App() {
   const [aiAnalysis, setAiAnalysis] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsPortrait(window.innerHeight > window.innerWidth);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Sync with body overflow when fullscreen
+  useEffect(() => {
+    if (isFullscreen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => { document.body.style.overflow = 'unset'; };
+  }, [isFullscreen]);
 
   const analysis = useMemo(() => {
     if (!nodeData) return null;
@@ -87,36 +95,17 @@ export default function App() {
     `;
 
     try {
-      if (OPENROUTER_API_KEY && OPENROUTER_API_KEY !== "undefined") {
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            "model": "meta-llama/llama-3.3-70b-instruct",
-            "messages": [
-              {"role": "system", "content": "You are an elite RF Signal Processing Engineer and LoRaWAN optimization specialist. Analyze telemetry data to identify root causes of signal degradation (Fresnel zone issues, RFI, multi-path) and suggest specific hardware/software tuning (SF, BW, Antenna polarity)."},
-              {"role": "user", "content": prompt}
-            ]
-          })
-        });
-        const data = await response.json();
-        setAiAnalysis(data.choices?.[0]?.message?.content || 'No OpenRouter insight available.');
-      } else if (ai) {
-        const response = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
-          contents: [{
-            parts: [{ text: prompt }]
-          }],
-          config: {
-            systemInstruction: "You are a professional RF and LoRa network intelligence system. Analyze telemetry and provide actionable optimization strategies and root cause analysis.",
-          }
-        });
-        setAiAnalysis(response.text || 'No Gemini insight available.');
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await response.json();
+      
+      if (!response.ok) {
+        setAiAnalysis(data.error || "Intelligent decision engine offline. Check your API credentials in settings.");
       } else {
-        setAiAnalysis("AI Error: Both OPENROUTER_API_KEY and GEMINI_API_KEY are missing. Please add them to your settings.");
+        setAiAnalysis(data.analysis || 'No insight available.');
       }
     } catch (error) {
       console.error("AI Analysis failed:", error);
@@ -396,7 +385,25 @@ export default function App() {
 
         {/* Center: Intelligence Heatmap & Stats */}
         <div className="lg:col-span-6 flex flex-col gap-4 min-h-[500px] lg:min-h-0">
-          <div className="flex-1 min-h-[300px] sm:min-h-[400px] glass rounded-3xl relative overflow-hidden flex flex-col items-stretch border-neon-cyan/20">
+          <div className={isFullscreen 
+            ? "fixed inset-0 z-[100] bg-[#050510] flex flex-col items-stretch overflow-hidden" 
+            : "flex-1 min-h-[300px] sm:min-h-[400px] glass rounded-3xl relative overflow-hidden flex flex-col items-stretch border-neon-cyan/20"
+          }>
+            {isFullscreen && isPortrait && (
+              <div className="absolute inset-0 z-[110] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+                <Smartphone className="w-12 h-12 text-neon-cyan animate-pulse mb-4 rotate-90" />
+                <h2 className="text-xl font-bold text-white mb-2 tracking-wide uppercase">Rotate Device</h2>
+                <p className="text-white/60 font-mono text-sm max-w-[250px] leading-relaxed">
+                  Please tilt your device to landscape mode for the best fullscreen telemetry view.
+                </p>
+                <button 
+                  onClick={() => setIsFullscreen(false)}
+                  className="mt-8 px-6 py-2 border border-white/20 rounded-lg text-white/80 uppercase font-mono text-xs tracking-widest hover:bg-white/10"
+                >
+                  Exit Fullscreen
+                </button>
+              </div>
+            )}
             <div className='absolute top-4 left-4 z-20 flex flex-col gap-2'>
               <div className='flex gap-2'>
                 <div className='px-3 py-1 bg-black/80 rounded-full text-[10px] uppercase font-bold tracking-widest border border-white/10 flex items-center gap-2'>
@@ -449,8 +456,8 @@ export default function App() {
                       <div className='font-mono text-xs text-neon-cyan'>{nodeData?.longitude?.toFixed(6) ?? '0.000000'}</div>
                   </div>
                 </div>
-                <div className='flex gap-4 sm:gap-8 w-full sm:w-auto justify-between sm:justify-end'>
-                  <div className='text-left sm:text-right'>
+                <div className='flex gap-4 sm:gap-6 items-center w-full sm:w-auto justify-between sm:justify-end'>
+                  <div className='text-left sm:text-right hidden sm:block'>
                       <div className='text-[8px] opacity-40 uppercase font-bold tracking-widest'>Active Propagation</div>
                       <div className='font-mono text-xs text-soft-lavender'>{history.length} Clusters</div>
                   </div>
@@ -458,6 +465,13 @@ export default function App() {
                       <div className='text-[8px] opacity-40 uppercase font-bold tracking-widest'>Gtw Node</div>
                       <div className='font-mono text-xs text-electric-amber'>UHF-X1</div>
                   </div>
+                  <button
+                    onClick={() => setIsFullscreen(!isFullscreen)}
+                    className="p-2 ml-2 bg-white/5 hover:bg-white/10 rounded-lg transition-colors border border-white/10 flex items-center justify-center backdrop-blur-md cursor-pointer"
+                    title={isFullscreen ? "Minimize View" : "Fullscreen View"}
+                  >
+                    {isFullscreen ? <Minimize2 size={16} className="text-white opacity-80" /> : <Maximize2 size={16} className="text-white opacity-80" />}
+                  </button>
                 </div>
             </div>
           </div>
@@ -590,9 +604,9 @@ const GATEWAY_LAT = 12.9716;
 const GATEWAY_LON = 77.5946;
 
 function SignalHeatmap({ data }: { data: TelemetryData[] }) {
-  if (data.length === 0) return null;
-
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  if (data.length === 0) return null;
 
   // Current transmitter position
   const tx = data[0];
@@ -627,75 +641,38 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
   const txPos = getPos(tx.latitude, tx.longitude);
 
   return (
-    <div className="relative w-full h-full group overflow-hidden">
-      <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <div className="relative w-full h-full group overflow-hidden rounded-b-3xl bg-[#050510]">
+      <svg className="w-full h-full absolute inset-0 mix-blend-screen" viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs>
           <filter id="heatmap-glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="1.5" result="blur" />
             <feComposite in="SourceGraphic" in2="blur" operator="over" />
           </filter>
+          <filter id="strong-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
           {data.map((d, i) => (
             <radialGradient key={`grad-${i}`} id={`heat-${i}`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={getHeatColor(d.rssi)} stopOpacity="0.3" />
+              <stop offset="0%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? "0.6" : "0.25"} />
+              <stop offset="50%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? "0.3" : "0.1"} />
               <stop offset="100%" stopColor={getHeatColor(d.rssi)} stopOpacity="0" />
             </radialGradient>
           ))}
+          <linearGradient id="scan-line" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#00F5D4" stopOpacity="0" />
+            <stop offset="90%" stopColor="#00F5D4" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#00F5D4" stopOpacity="0.8" />
+          </linearGradient>
         </defs>
         
-        {/* Grid */}
-        {[...Array(10)].map((_, i) => (
-          <React.Fragment key={i}>
-            <line x1="0" y1={i * 10} x2="100" y2={i * 10} stroke="#ffffff03" strokeWidth="0.1" />
-            <line x1={i * 10} y1="0" x2={i * 10} y2="100" stroke="#ffffff03" strokeWidth="0.1" />
+        {/* Radar Scanner Background Grid */}
+        {[...Array(20)].map((_, i) => (
+          <React.Fragment key={`grid-${i}`}>
+            <line x1="0" y1={i * 5} x2="100" y2={i * 5} stroke="#00f5d4" strokeOpacity="0.03" strokeWidth="0.1" />
+            <line x1={i * 5} y1="0" x2={i * 5} y2="100" stroke="#00f5d4" strokeOpacity="0.03" strokeWidth="0.1" />
           </React.Fragment>
         ))}
-
-        {/* Link Line */}
-        <motion.line 
-          x1={rxPos.x} y1={rxPos.y} x2={txPos.x} y2={txPos.y}
-          stroke={getHeatColor(tx.rssi)}
-          strokeWidth="0.2"
-          strokeDasharray="1 1"
-          opacity="0.3"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-        />
-
-        {/* Historical breadcrumbs */}
-        {data.slice(1).map((d, i) => {
-          const p = getPos(d.latitude, d.longitude);
-          return (
-            <circle 
-              key={`hist-${i}`} 
-              cx={p.x} cy={p.y} r="0.4" 
-              fill={getHeatColor(d.rssi)} 
-              opacity="0.2" 
-            />
-          );
-        })}
-
-        {/* Receiver (Gateway) Node */}
-        <g>
-          <circle cx={rxPos.x} cy={rxPos.y} r="2.5" fill="#00f5d4" opacity="0.1" />
-          <circle cx={rxPos.x} cy={rxPos.y} r="0.8" fill="#00f5d4" />
-          <text x={rxPos.x} y={rxPos.y - 3} fontSize="2.5" fill="#00f5d4" textAnchor="middle" fontWeight="bold" opacity="0.6">GATEWAY_RX</text>
-        </g>
-
-        {/* Transmitter Node */}
-        <g filter="url(#heatmap-glow)">
-          <motion.circle
-            cx={txPos.x}
-            cy={txPos.y}
-            r="3"
-            stroke={getHeatColor(tx.rssi)}
-            strokeWidth="0.3"
-            fill="none"
-            animate={{ r: [3, 10], opacity: [0.6, 0] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-          />
-          <circle cx={txPos.x} cy={txPos.y} r="1" fill="#fff" />
-          <text x={txPos.x} y={txPos.y + 5} fontSize="2.5" fill="#fff" textAnchor="middle" opacity="0.6">NODE_TX</text>
-        </g>
 
         {/* Heatmap intensity blobs for context */}
         {data.map((d, i) => {
@@ -703,19 +680,130 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
           return (
             <circle 
               key={`blob-${i}`}
-              cx={p.x} cy={p.y} r={i === 0 ? 12 : 6}
+              cx={p.x} cy={p.y} r={i === 0 ? 18 : 9}
               fill={`url(#heat-${i})`}
               className="pointer-events-none"
+              style={{ mixBlendMode: 'screen' }}
             />
           );
         })}
+
+        {/* Path tracking lines */}
+        {data.length > 1 && (
+          <polyline
+            points={data.map(d => {
+              const p = getPos(d.latitude, d.longitude);
+              return `${p.x},${p.y}`;
+            }).join(' ')}
+            fill="none"
+            stroke="#ffffff"
+            strokeOpacity="0.15"
+            strokeWidth="0.2"
+            strokeDasharray="0.5 1"
+          />
+        )}
+
+        {/* Link Line to Gateway */}
+        <motion.line 
+          x1={rxPos.x} y1={rxPos.y} x2={txPos.x} y2={txPos.y}
+          stroke={getHeatColor(tx.rssi)}
+          strokeWidth="0.15"
+          strokeDasharray="0.5 0.5"
+          opacity="0.6"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1, ease: "linear" }}
+        />
+
+        {/* Link Line to Gateway Ping effect */}
+        <motion.circle
+          cx={rxPos.x} cy={rxPos.y} r="0.5"
+          fill={getHeatColor(tx.rssi)}
+          animate={{ 
+            cx: [rxPos.x, txPos.x], 
+            cy: [rxPos.y, txPos.y] 
+          }}
+          transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+        />
+
+        {/* Historical breadcrumbs */}
+        {data.slice(1).map((d, i) => {
+          const p = getPos(d.latitude, d.longitude);
+          const isHovered = hoveredIndex === i + 1;
+          return (
+            <g key={`hist-${i}`} 
+               onMouseEnter={() => setHoveredIndex(i + 1)}
+               onMouseLeave={() => setHoveredIndex(null)}
+               className="cursor-crosshair cursor-pointer"
+            >
+              <circle 
+                cx={p.x} cy={p.y} r={isHovered ? "1" : "0.4"} 
+                fill={getHeatColor(d.rssi)} 
+                opacity={isHovered ? "1" : "0.5"} 
+                stroke={isHovered ? "#fff" : "none"}
+                strokeWidth="0.1"
+              />
+              {isHovered && (
+                <text x={p.x + 1.5} y={p.y - 1} fontSize="1.8" fill="#fff" opacity="0.8" className="pointer-events-none">
+                  RSSI: {d.rssi}
+                </text>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Receiver (Gateway) Node */}
+        <g filter="url(#heatmap-glow)">
+          <circle cx={rxPos.x} cy={rxPos.y} r="3" fill="#00f5d4" opacity="0.1" />
+          <circle cx={rxPos.x} cy={rxPos.y} r="0.8" fill="#00f5d4" />
+          <text x={rxPos.x} y={rxPos.y - 4} fontSize="2.5" fill="#00f5d4" textAnchor="middle" fontWeight="bold" opacity="0.8">GW_ALPHA</text>
+        </g>
+
+        {/* Transmitter Node */}
+        <g filter="url(#strong-glow)">
+          <motion.circle
+            cx={txPos.x}
+            cy={txPos.y}
+            r="4"
+            stroke={getHeatColor(tx.rssi)}
+            strokeWidth="0.3"
+            fill="none"
+            animate={{ r: [4, 12], opacity: [0.8, 0] }}
+            transition={{ repeat: Infinity, duration: 1.5 }}
+          />
+          <circle cx={txPos.x} cy={txPos.y} r="1.2" fill="#fff" />
+          <text x={txPos.x} y={txPos.y + 5} fontSize="2.5" fill="#fff" textAnchor="middle" opacity="0.9" fontWeight="bold">TX_NODE_01</text>
+        </g>
+
+        {/* Radar Scanner Sweep */}
+        <motion.rect
+          x="0" width="100%" height="20"
+          fill="url(#scan-line)"
+          animate={{ y: [-20, 100] }}
+          transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
+          style={{ mixBlendMode: 'overlay', opacity: 0.3 }}
+          className="pointer-events-none"
+        />
       </svg>
 
+      {/* Grid Coordinates (Corner Info) */}
+      <div className="absolute bottom-2 left-2 flex flex-col gap-0.5 text-[#00f5d4] opacity-30 text-[8px] font-mono pointer-events-none">
+        <div>Lat: {minLat.toFixed(4)} - {maxLat.toFixed(4)}</div>
+        <div>Lon: {minLon.toFixed(4)} - {maxLon.toFixed(4)}</div>
+      </div>
+
       {/* Stats Overlay */}
-      <div className="absolute top-4 right-4 flex flex-col gap-1 p-2 glass rounded-xl border border-white/5 font-mono shadow-2xl backdrop-blur-md">
-        <div className="text-[10px] text-neon-cyan flex items-center gap-2">
-          <div className="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-pulse" />
-          LINK: {tx.rssi} dBm
+      <div className="absolute top-4 right-4 flex flex-col gap-1 p-2 bg-black/60 rounded-xl border border-white/10 font-mono shadow-2xl backdrop-blur-xl">
+        <div className="text-[10px] text-white flex items-center gap-2 font-bold tracking-wider">
+          <div className="w-1.5 h-1.5 rounded-full bg-neon-cyan animate-pulse shadow-[0_0_8px_rgba(0,245,212,1)]" />
+          LINK QUALITY
+        </div>
+        <div className="flex items-end gap-1 mt-1">
+          <span className="text-xl leading-none font-black" style={{ color: getHeatColor(tx.rssi) }}>{tx.rssi}</span>
+          <span className="text-[9px] text-white/50 mb-0.5">dBm</span>
+        </div>
+        <div className="text-[8px] opacity-40 uppercase tracking-widest mt-1">
+          Dist: {Math.round(Math.sqrt(Math.pow(tx.latitude - GATEWAY_LAT, 2) + Math.pow(tx.longitude - GATEWAY_LON, 2)) * 111000)}m
         </div>
       </div>
     </div>
