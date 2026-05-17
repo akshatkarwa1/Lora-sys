@@ -161,8 +161,21 @@ export default function App() {
       if (!db) {
         throw new Error("Firebase database is not connected. API key might be missing.");
       }
-      const docRef = await addDoc(collection(db, dataPath), dummy);
-      console.log("Injection successful! Doc ID:", docRef.id);
+      
+      const docRef = doc(collection(db, dataPath));
+      setDoc(docRef, dummy).catch(error => {
+        console.error("Injection error detail:", error);
+        const errMsg = error instanceof Error ? error.message : String(error);
+        setAlerts(prev => [...prev.slice(-19), {
+            id: `alert-fail-${Date.now()}`,
+            type: 'danger',
+            title: 'INJECTION FAILED',
+            message: errMsg,
+            timestamp: Date.now()
+        }]);
+      });
+
+      console.log("Injection initiated! Doc ID:", docRef.id);
       
       const newAlert: Alert = {
         id: `alert-success-${Date.now()}`,
@@ -173,7 +186,7 @@ export default function App() {
       };
       setAlerts(prev => [...prev.slice(-19), newAlert]);
     } catch (error) {
-      console.error("Injection error detail:", error);
+      console.error("Setup error detail:", error);
       const errMsg = error instanceof Error ? error.message : String(error);
       setAlerts(prev => [...prev.slice(-19), {
           id: `alert-fail-${Date.now()}`,
@@ -182,7 +195,6 @@ export default function App() {
           message: errMsg,
           timestamp: Date.now()
       }]);
-      handleFirestoreError(error, 'write' as any, dataPath);
     } finally {
       setIsInjecting(false);
     }
