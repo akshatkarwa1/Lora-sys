@@ -121,7 +121,14 @@ export default function App() {
     const dataPath = `${parentPath}/data`;
     try {
       if (!db) {
-        alert("Firebase is not connected (Missing API Key). Cannot inject dummy data.");
+        setAlerts(prev => [...prev.slice(-19), {
+          id: `alert-err-${Date.now()}`,
+          type: 'danger',
+          title: 'DATABASE OFFLINE',
+          message: 'Firebase is not connected (Missing API Key).',
+          timestamp: Date.now()
+        }]);
+        setIsInjecting(false);
         return;
       }
       console.log("Attempting to inject data to:", dataPath);
@@ -144,11 +151,11 @@ export default function App() {
         createdAt: serverTimestamp()
       };
 
-      // 1. Ensure the parent node document exists in the console
-      await setDoc(doc(db, 'nodes1', 'node1'), { 
+      // 1. Ensure the parent node document exists in the console (non-blocking)
+      setDoc(doc(db, 'nodes1', 'node1'), { 
         lastSeen: serverTimestamp(),
         status: 'online'
-      }, { merge: true });
+      }, { merge: true }).catch(err => console.log('node update:', err));
 
       // 2. Add the telemetry point
       if (!db) {
@@ -156,10 +163,25 @@ export default function App() {
       }
       const docRef = await addDoc(collection(db, dataPath), dummy);
       console.log("Injection successful! Doc ID:", docRef.id);
-      alert(`Success! Data sent to ${dataPath}\nDocument ID: ${docRef.id}`);
+      
+      const newAlert: Alert = {
+        id: `alert-success-${Date.now()}`,
+        type: 'info',
+        title: 'DATA INJECTED',
+        message: `Success! Sent to ${dataPath} [${docRef.id.slice(0, 6)}]`,
+        timestamp: Date.now()
+      };
+      setAlerts(prev => [...prev.slice(-19), newAlert]);
     } catch (error) {
       console.error("Injection error detail:", error);
-      alert(`Injection FAILED! Check if you are looking at the correct database: ai-studio-006b1d10-8cbd-44bd-b2da-b396e5b206d4\nError: ${error instanceof Error ? error.message : String(error)}`);
+      const errMsg = error instanceof Error ? error.message : String(error);
+      setAlerts(prev => [...prev.slice(-19), {
+          id: `alert-fail-${Date.now()}`,
+          type: 'danger',
+          title: 'INJECTION FAILED',
+          message: errMsg,
+          timestamp: Date.now()
+      }]);
       handleFirestoreError(error, 'write' as any, dataPath);
     } finally {
       setIsInjecting(false);
@@ -652,14 +674,6 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
     <div className="relative w-full h-full group overflow-hidden rounded-b-3xl bg-[#050510]">
       <svg className="w-full h-full absolute inset-0 mix-blend-screen" viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs>
-          <filter id="heatmap-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="1.5" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
-          <filter id="strong-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
           {data.map((d, i) => (
             <radialGradient key={`grad-${i}`} id={`heat-${i}`} cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? "0.6" : "0.25"} />
@@ -761,14 +775,14 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
         })}
 
         {/* Receiver (Gateway) Node */}
-        <g filter="url(#heatmap-glow)">
+        <g className="drop-shadow-[0_0_8px_rgba(0,245,212,0.5)]">
           <circle cx={rxPos.x} cy={rxPos.y} r="3" fill="#00f5d4" opacity="0.1" />
           <circle cx={rxPos.x} cy={rxPos.y} r="0.8" fill="#00f5d4" />
           <text x={rxPos.x} y={rxPos.y - 4} fontSize="2.5" fill="#00f5d4" textAnchor="middle" fontWeight="bold" opacity="0.8">GW_ALPHA</text>
         </g>
 
         {/* Transmitter Node */}
-        <g filter="url(#strong-glow)">
+        <g className="drop-shadow-[0_0_12px_rgba(0,245,212,0.8)]">
           <motion.circle
             cx={txPos.x}
             cy={txPos.y}
