@@ -10,13 +10,11 @@ export default async function handler(req: any, res: any) {
     const openRouterKey = process.env.OPENROUTER_API_KEY;
     const geminiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY1;
 
-    const fallbackToGemini = async () => {
-      if (!geminiKey) {
-        return res.status(401).json({ error: "AI Error: Both OPENROUTER_API_KEY and GEMINI_API_KEY are missing or invalid." });
-      }
+    const tryGemini = async () => {
+      if (!geminiKey) return null;
       try {
         const ai = new GoogleGenAI({ apiKey: geminiKey as string });
-        const geminiResponse = await ai.models.generateContent({
+        const response = await ai.models.generateContent({
           model: "gemini-2.0-flash",
           contents: [{
             parts: [{ text: prompt }]
@@ -25,13 +23,15 @@ export default async function handler(req: any, res: any) {
             systemInstruction: "You are a professional RF and LoRa network intelligence system. Analyze telemetry and provide actionable optimization strategies and root cause analysis.",
           }
         });
-        return res.status(200).json({ analysis: geminiResponse.text || 'No Gemini insight available.' });
+        return response.text;
       } catch (err: any) {
-        return res.status(500).json({ error: `Intelligent decision engine offline. Gemini Error: ${err.message}` });
+        console.error("Gemini attempt failed:", err.message);
+        return null;
       }
     };
 
-    if (openRouterKey && openRouterKey !== "undefined") {
+    const tryOpenRouter = async () => {
+      if (!openRouterKey || openRouterKey === "undefined") return null;
       try {
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -48,21 +48,27 @@ export default async function handler(req: any, res: any) {
           })
         });
         const data = await response.json();
-        const content = data.choices?.[0]?.message?.content;
-        
-        if (response.ok && content) {
-          return res.status(200).json({ analysis: content });
-        } else {
-          console.warn("OpenRouter issue (likely tokens exhausted), falling back to Gemini...");
-          return fallbackToGemini();
-        }
-      } catch (fetchErr) {
-        console.warn("OpenRouter fetch failed, falling back to Gemini...");
-        return fallbackToGemini();
+        return data.choices?.[0]?.message?.content || null;
+      } catch (err: any) {
+        console.error("OpenRouter attempt failed:", err.message);
+        return null;
       }
-    } else {
-      return fallbackToGemini();
+    };
+
+    // Main logic: Gemini FIRST, then OpenRouter
+    const geminiResult = await tryGemini();
+    if (geminiResult) {
+      return res.status(200).json({ analysis: geminiResult });
     }
+
+    const openRouterResult = await tryOpenRouter();
+    if (openRouterResult) {
+      return res.status(200).json({ analysis: openRouterResult });
+    }
+
+    return res.status(401).json({ 
+      error: "AI Error: Both GEMINI_API_KEY and OPENROUTER_API_KEY are missing, invalid, or exhausted." 
+    });
   } catch (error: any) {
     console.error("AI Analysis failed:", error);
     return res.status(500).json({ error: `Intelligent decision engine offline. Error: ${error.message}` });

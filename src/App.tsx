@@ -4,7 +4,7 @@ import {
   MapPin, Thermometer, Wifi, Activity, AlertTriangle, 
   BrainCircuit, ShieldCheck, Zap, WifiOff, RefreshCcw, 
   Radar, Fingerprint, Layers, Download, FileText, FileSpreadsheet,
-  Trash2, Maximize2, Minimize2, Smartphone
+  Trash2, Maximize2, Minimize2, Smartphone, Volume2, VolumeX
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -25,6 +25,45 @@ export default function App() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPortrait, setIsPortrait] = useState(false);
+  const [selectedIssues, setSelectedIssues] = useState<string[]>([]);
+  const [mapType, setMapType] = useState<'radar' | 'satellite' | 'terrain'>('radar');
+  const [heatIntensity, setHeatIntensity] = useState(1);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isBriefingMode, setIsBriefingMode] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  const toggleTTS = () => {
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    } else if (aiAnalysis) {
+      const utterance = new SpeechSynthesisUtterance(aiAnalysis);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  useEffect(() => {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+    
+    // Manual toggle briefing mode: only speak regular insights, not errors
+    const isErrorMessage = aiAnalysis.includes('offline') || aiAnalysis.includes('Check your API') || aiAnalysis.includes('AI Error');
+    if (isBriefingMode && aiAnalysis && !isErrorMessage && aiAnalysis !== 'No insight available.') {
+      const utterance = new SpeechSynthesisUtterance(aiAnalysis);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      setIsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    }
+  }, [isBriefingMode]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -79,17 +118,32 @@ export default function App() {
     if (!nodeData) return;
     
     setIsAnalyzing(true);
+    
+    // Calculate trends from history
+    const recentHistory = history.slice(0, 10);
+    const avgRssi = recentHistory.reduce((acc, d) => acc + d.rssi, 0) / (recentHistory.length || 1);
+    const avgSnr = recentHistory.reduce((acc, d) => acc + d.snr, 0) / (recentHistory.length || 1);
+    const rssiTrend = nodeData.rssi > avgRssi ? 'improving' : 'degrading';
+    const snrTrend = nodeData.snr > avgSnr ? 'improving' : 'degrading';
+    const rssiDiff = (nodeData.rssi - avgRssi).toFixed(1);
+    
+    const issuesText = selectedIssues.length > 0 
+      ? `User-identified potential issues: ${selectedIssues.join(', ')}`
+      : 'No specific issues pre-selected by user.';
+
     const prompt = `
       Analyze this LoRa RF telemetry data for potential issues and optimization:
-      - Signal: RSSI ${nodeData.rssi} dBm, SNR ${nodeData.snr} dB
-      - Network: Reliability ${(nodeData.packetsReceived/nodeData.packetsSent*100).toFixed(1)}% (${nodeData.packetsReceived}/${nodeData.packetsSent} packets)
-      - Environment: Temp ${nodeData.temperature}°C, Humidity ${nodeData.humidity}%
-      - Path Loss: ${analysis?.pathLoss.toFixed(1)} dB (Expected FSPL: ${analysis?.expectedPathLoss.toFixed(1)} dB)
+      - Current Signal: RSSI ${nodeData.rssi} dBm, SNR ${nodeData.snr} dB
+      - Historical Trend (last 10 samples): RSSI is ${rssiTrend} (${rssiDiff} dB vs avg), SNR is ${snrTrend}.
+      - Network: Reliability ${(nodeData.packetsReceived/nodeData.packetsSent*100).toFixed(1)}% (${nodeData.packetsReceived}/${nodeData.packetsSent} packets), Reliability Level: ${analysis?.reliabilityLevel || 'Unknown'}
+      - Environment: Temp ${nodeData.temperature}°C, Humidity ${nodeData.humidity}%, Heat Index Risk: ${nodeData.humidity > 80 ? 'High' : 'Normal'}
+      - Context: Dist ${analysis?.distance?.toFixed(3) || '--'} KM, Path Loss: ${analysis?.pathLoss.toFixed(1)} dB (Expected FSPL: ${analysis?.expectedPathLoss.toFixed(1)} dB)
+      - ${issuesText}
       
       Provide a deep technical analysis covering:
-      1. Signal Health Classification.
-      2. Potential causes for any interference or weak signal (e.g., Fresnel zone blockage, multi-path fading, weather attenuation).
-      3. Specific optimization strategies (e.g., Antenna gain adjustments, Spreading Factor changes, placement optimization).
+      1. Signal Health Classification & Trend Analysis.
+      2. Potential causes for any interference or weak signal, referencing the historical trend if relevant.
+      3. Specific optimization strategies (e.g., SF/BW tuning, antenna alignment).
       
       Maintain a professional, expert LoRa engineer tone. Keep it under 250 words.
     `;
@@ -105,7 +159,18 @@ export default function App() {
       if (!response.ok) {
         setAiAnalysis(data.error || "Intelligent decision engine offline. Check your API credentials in settings.");
       } else {
-        setAiAnalysis(data.analysis || 'No insight available.');
+        const result = data.analysis || 'No insight available.';
+        setAiAnalysis(result);
+        
+        // Briefing Mode check
+        if (isBriefingMode && result && result !== 'No insight available.') {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(result);
+          utterance.onend = () => setIsSpeaking(false);
+          utterance.onerror = () => setIsSpeaking(false);
+          setIsSpeaking(true);
+          window.speechSynthesis.speak(utterance);
+        }
       }
     } catch (error) {
       console.error("AI Analysis failed:", error);
@@ -475,7 +540,13 @@ export default function App() {
               <div className="absolute inset-x-0 top-1/2 h-px bg-white/5"></div>
               <div className="absolute inset-y-0 left-1/2 w-px bg-white/5"></div>
 
-              <SignalHeatmap data={history} />
+              <SignalHeatmap data={history} mapType={mapType} intensity={heatIntensity} />
+              <MapControls 
+                mapType={mapType} 
+                setMapType={setMapType} 
+                intensity={heatIntensity} 
+                setIntensity={setHeatIntensity} 
+              />
 
               {/* Crosshair */}
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-40">
@@ -536,15 +607,66 @@ export default function App() {
           {analysis && <DecisionEnginePanel analysis={analysis} />}
 
           <DashboardCard title="AI SIGNAL INTERPRETER" icon={<BrainCircuit size={14} className="text-neon-cyan" />}>
-            {aiAnalysis ? (
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-[11px] font-mono text-neon-cyan bg-neon-cyan/5 p-3 rounded-xl border border-neon-cyan/20 mb-3 leading-relaxed relative"
+            <div className="flex items-center justify-between mb-4 px-1">
+              <div className="flex flex-wrap gap-1.5">
+                {['Fresnel Zone', 'EMI/RFI', 'Multipath', 'Weather', 'Hardware'].map(issue => (
+                  <button
+                    key={issue}
+                    onClick={() => setSelectedIssues(prev => 
+                      prev.includes(issue) ? prev.filter(i => i !== issue) : [...prev, issue]
+                    )}
+                    className={`px-2 py-1 rounded-md text-[8px] font-bold uppercase tracking-tighter transition-all border ${
+                      selectedIssues.includes(issue)
+                        ? 'bg-neon-cyan/20 border-neon-cyan text-neon-cyan'
+                        : 'bg-white/5 border-white/10 text-white/40 hover:border-white/20'
+                    }`}
+                  >
+                    {issue}
+                  </button>
+                ))}
+              </div>
+              
+              <button
+                onClick={() => setIsBriefingMode(!isBriefingMode)}
+                className={`flex items-center gap-2 px-2 py-1 rounded-lg border transition-all ${
+                  isBriefingMode 
+                    ? 'bg-neon-cyan/10 border-neon-cyan text-neon-cyan' 
+                    : 'bg-white/5 border-white/10 text-white/20 hover:text-white/40'
+                }`}
+                title="Toggle Briefing Mode (Auto-TTS)"
               >
-                <div className="absolute top-0 right-0 p-1 opacity-20"><BrainCircuit size={10} /></div>
-                "{aiAnalysis}"
-              </motion.div>
+                <div className={`w-1.5 h-1.5 rounded-full ${isBriefingMode ? 'bg-neon-cyan animate-pulse' : 'bg-white/20'}`} />
+                <span className="text-[8px] font-bold uppercase tracking-widest">Briefing</span>
+              </button>
+            </div>
+
+            {aiAnalysis ? (
+              <div className="relative group/ai">
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-[11px] font-mono text-neon-cyan bg-neon-cyan/5 p-3 rounded-xl border border-neon-cyan/20 mb-3 leading-relaxed"
+                >
+                  <div className="absolute top-2 right-2 p-1 opacity-20 group-hover/ai:opacity-100 transition-opacity flex gap-1 items-center">
+                    {isSpeaking && (
+                      <motion.div 
+                        animate={{ scale: [1, 1.2, 1] }} 
+                        transition={{ repeat: Infinity, duration: 1 }}
+                        className="w-1.5 h-1.5 bg-neon-cyan rounded-full"
+                      />
+                    )}
+                    <button 
+                      onClick={toggleTTS}
+                      className={`p-1.5 rounded-lg transition-all ${isSpeaking ? 'bg-neon-cyan/20 text-neon-cyan' : 'hover:bg-white/10 text-white/40'}`}
+                      title={isSpeaking ? "Stop System Voice" : "Briefing Summary"}
+                    >
+                      {isSpeaking ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                    </button>
+                    <BrainCircuit size={10} className="ml-1" />
+                  </div>
+                  "{aiAnalysis}"
+                </motion.div>
+              </div>
             ) : (
               <div className="text-[10px] opacity-40 mb-3 italic text-center py-4 bg-white/5 rounded-xl border border-dashed border-white/10">
                 Ready for intelligent signal classification...
@@ -642,10 +764,58 @@ function DashboardCard({ title, icon, children }: { title: string, icon: React.R
   );
 }
 
+function MapControls({ 
+  mapType, 
+  setMapType, 
+  intensity, 
+  setIntensity 
+}: { 
+  mapType: 'radar' | 'satellite' | 'terrain', 
+  setMapType: (t: 'radar' | 'satellite' | 'terrain') => void,
+  intensity: number,
+  setIntensity: (i: number) => void
+}) {
+  return (
+    <div className="absolute top-4 right-4 z-30 flex flex-col gap-3">
+      <div className="flex gap-1 bg-black/60 p-1 rounded-xl border border-white/10 backdrop-blur-md">
+        {(['radar', 'satellite', 'terrain'] as const).map(type => (
+          <button
+            key={type}
+            onClick={() => setMapType(type)}
+            className={`px-3 py-1.5 rounded-lg text-[9px] font-bold uppercase tracking-widest transition-all ${
+              mapType === type 
+                ? 'bg-neon-cyan text-black shadow-[0_0_15px_rgba(0,245,212,0.5)]' 
+                : 'text-white/40 hover:text-white/80'
+            }`}
+          >
+            {type}
+          </button>
+        ))}
+      </div>
+      
+      <div className="bg-black/60 p-3 rounded-xl border border-white/10 backdrop-blur-md flex flex-col gap-2">
+        <div className="flex justify-between items-center gap-4">
+          <span className="text-[8px] uppercase font-bold tracking-widest text-white/40">Heat Intensity</span>
+          <span className="text-[9px] font-mono text-neon-cyan">{Math.round(intensity * 100)}%</span>
+        </div>
+        <input 
+          type="range" 
+          min="0.2" 
+          max="2" 
+          step="0.1" 
+          value={intensity} 
+          onChange={(e) => setIntensity(parseFloat(e.target.value))}
+          className="w-full accent-neon-cyan h-1 bg-white/10 rounded-lg appearance-none cursor-pointer"
+        />
+      </div>
+    </div>
+  );
+}
+
 const GATEWAY_LAT = 12.9716;
 const GATEWAY_LON = 77.5946;
 
-function SignalHeatmap({ data }: { data: TelemetryData[] }) {
+function SignalHeatmap({ data, mapType, intensity }: { data: TelemetryData[], mapType: 'radar' | 'satellite' | 'terrain', intensity: number }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   if (data.length === 0) return null;
@@ -683,13 +853,29 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
   const txPos = getPos(tx.latitude, tx.longitude);
 
   return (
-    <div className="relative w-full h-full group overflow-hidden rounded-b-3xl bg-[#050510]">
+    <div className="relative w-full h-full group overflow-hidden bg-[#050510]">
+      {/* Base Map Layers */}
+      <div className="absolute inset-0 transition-opacity duration-1000">
+        {mapType === 'satellite' && (
+          <div 
+            className="absolute inset-0 opacity-40 bg-cover bg-center mix-blend-luminosity grayscale"
+            style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?auto=format&fit=crop&q=60)' }}
+          />
+        )}
+        {mapType === 'terrain' && (
+          <div 
+            className="absolute inset-0 opacity-30 bg-cover bg-center mix-blend-overlay"
+            style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1504151932400-72d4384f04b3?auto=format&fit=crop&q=60)' }}
+          />
+        )}
+      </div>
+
       <svg className="w-full h-full absolute inset-0 mix-blend-screen" viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs>
           {data.map((d, i) => (
             <radialGradient key={`grad-${i}`} id={`heat-${i}`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? "0.6" : "0.25"} />
-              <stop offset="50%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? "0.3" : "0.1"} />
+              <stop offset="0%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? 0.6 * intensity : 0.25 * intensity} />
+              <stop offset="50%" stopColor={getHeatColor(d.rssi)} stopOpacity={i === 0 ? 0.3 * intensity : 0.1 * intensity} />
               <stop offset="100%" stopColor={getHeatColor(d.rssi)} stopOpacity="0" />
             </radialGradient>
           ))}
@@ -701,22 +887,23 @@ function SignalHeatmap({ data }: { data: TelemetryData[] }) {
         </defs>
         
         {/* Radar Scanner Background Grid */}
-        {[...Array(20)].map((_, i) => (
+        {mapType === 'radar' && [...Array(20)].map((_, i) => (
           <React.Fragment key={`grid-${i}`}>
             <line x1="0" y1={i * 5} x2="100" y2={i * 5} stroke="#00f5d4" strokeOpacity="0.03" strokeWidth="0.1" />
             <line x1={i * 5} y1="0" x2={i * 5} y2="100" stroke="#00f5d4" strokeOpacity="0.03" strokeWidth="0.1" />
           </React.Fragment>
         ))}
 
-        {/* Heatmap intensity blobs for context */}
+        {/* Heatmap intensity blobs */}
         {data.map((d, i) => {
           const p = getPos(d.latitude, d.longitude);
+          const baseRadius = i === 0 ? 18 : 9;
           return (
             <circle 
               key={`blob-${i}`}
-              cx={p.x} cy={p.y} r={i === 0 ? 18 : 9}
+              cx={p.x} cy={p.y} r={baseRadius * intensity}
               fill={`url(#heat-${i})`}
-              className="pointer-events-none"
+              className="pointer-events-none transition-all duration-300"
               style={{ mixBlendMode: 'screen' }}
             />
           );

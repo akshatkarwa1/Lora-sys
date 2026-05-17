@@ -3,7 +3,7 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 
 // Gracefully load config: use the JSON file if available (in AI Studio), otherwise fallback to Vercel env vars
-const configModules = import.meta.glob('../../firebase-applet-config.json', { eager: true });
+const configModules = (import.meta as any).glob('../../firebase-applet-config.json', { eager: true });
 let firebaseConfig: any = {};
 
 if (Object.keys(configModules).length > 0) {
