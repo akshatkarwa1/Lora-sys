@@ -1,338 +1,346 @@
-<div align="center">
+🛰️ LORA-SYS | RF Intelligence & Monitoring Platform
 
-# 🛰️ LORA-SYS Intelligence Station
-
-### *Real-Time RF Signal Intelligence & Environmental Correlation Platform*
-
-<br/>
+Real-Time LoRa Signal Intelligence, Telemetry Analytics & Environmental Correlation
 
 <p align="center">
-  <img src="https://img.shields.io/badge/License-MIT-3b82f6?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" />
   <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=white" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
   <img src="https://img.shields.io/badge/TailwindCSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" />
-  <img src="https://img.shields.io/badge/Firebase-Cloud-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" />
-  <img src="https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white" />
-</p>
+  <img src="https://img.shields.io/badge/Firebase-Firestore-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" />
+  <img src="https://img.shields.io/badge/Deployment-Vercel-black?style=for-the-badge&logo=vercel" />
+</p><p align="center">
+  <b>Turning Invisible RF Signals into Visible Intelligence.</b>
+</p><p align="center">
+  🌐 <a href="https://lora-sys.vercel.app/"><b>Explore Live Platform</b></a>
+  &nbsp; | &nbsp;
+  💻 <a href="https://github.com/arnav-rath11/Lora-sys"><b>GitHub Repository</b></a>
+</p>---
 
-<br/>
+1. Project Overview
 
-> ### “Turning Invisible RF Signals into Visible Intelligence.”
+LORA-SYS is an IoT-based RF intelligence and monitoring platform designed to monitor LoRa wireless communication, visualize signal behaviour and study its relationship with surrounding environmental conditions.
 
-<br/>
+The system integrates embedded hardware, wireless communication, cloud infrastructure and an interactive web dashboard to create an end-to-end telemetry monitoring ecosystem.
 
-### 🌐 Live Platform  
-## **https://lora-sys.vercel.app/**
+A transmitter node equipped with an ESP32, LoRa module, GPS receiver and environmental sensor collects telemetry and transmits it wirelessly to a receiver gateway.
 
-</div>
+The gateway processes the received information and synchronizes telemetry with Google Firebase Firestore, where the web dashboard retrieves and visualizes the data.
 
----
+Telemetry Parameters
 
-# 📌 Overview
+Parameter| Description
+RSSI| Received Signal Strength Indicator (dBm)
+SNR| Signal-to-Noise Ratio (dB)
+Temperature| Ambient temperature measurements
+Humidity| Relative humidity measurements
+GPS| Geographic coordinates of the transmitter
 
-**LORA-SYS** is a futuristic real-time IoT intelligence platform engineered to monitor, analyze, and visualize **LoRa RF signal propagation** alongside environmental conditions.
+The platform brings together:
 
-The system continuously captures live telemetry data including:
-
-- 📡 **RSSI** *(Received Signal Strength Indicator)*
-- 📶 **SNR** *(Signal-to-Noise Ratio)*
-- 🌡️ **Temperature**
-- 💧 **Humidity**
-- 📍 **GPS Coordinates**
-
-This data is streamed into **Google Firestore** and visualized through an advanced cyber-intelligence dashboard capable of detecting:
-
-- Atmospheric fading
-- RF propagation anomalies
-- Signal degradation patterns
-- Environmental impact on wireless communication
-
-LORA-SYS bridges embedded systems, RF engineering, cloud computing, and AI-assisted analytics into a single intelligence ecosystem.
-
----
-
-# ⚡ Core Features
-
-| Feature | Description |
-|---|---|
-| 📡 **Real-Time Telemetry** | Live RSSI & SNR updates with Firestore listeners |
-| 🌡️ **Environmental Correlation** | Maps temperature & humidity against RF degradation |
-| 🗺️ **Propagation Heatmap** | GPS-based transmitter-to-gateway visualization |
-| 🤖 **AI Signal Diagnostics** | Llama 3.3 powered anomaly & root-cause analysis |
-| 📊 **RF Analytics Dashboard** | Signal trend curves & propagation intelligence |
-| 📄 **PDF Intelligence Reports** | Auto-generated professional session summaries |
-| 📁 **CSV Data Export** | Export raw telemetry for external analysis |
-| ⚡ **Live Cloud Sync** | Instant synchronization between gateway & dashboard |
+- Real-time RF telemetry monitoring.
+- Environmental and signal-quality correlation.
+- GPS-based transmitter visualization.
+- Signal trend analysis and diagnostics.
+- AI-assisted signal interpretation.
+- Downloadable telemetry reports.
 
 ---
 
-# 🧠 System Architecture
+2. System Highlights
 
-```text
-╔══════════════════════════════════╗
-║         TRANSMITTER NODE         ║
-╠══════════════════════════════════╣
-║                                  ║
-║  🌡️ DHT22 Sensor                ║
-║  📍 NEO-6M GPS Module            ║
-║  ⚙️ ESP32 Controller             ║
-║  📡 LoRa SX1280 Transmitter      ║
-║                                  ║
-╚══════════════╤═══════════════════╝
-               │
-               │   RF Transmission
-               ▼
-═══════════════════════════════════════
-            📶 LoRa Signal
-═══════════════════════════════════════
-               ▲
-               │
-╔══════════════╧═══════════════════╗
-║          RECEIVER GATEWAY        ║
-╠══════════════════════════════════╣
-║                                  ║
-║  📡 LoRa SX1280 Receiver         ║
-║  ⚙️ ESP32 Gateway Controller     ║
-║                                  ║
-╚══════════════╤═══════════════════╝
-               │
-               ▼
-      ☁️ Google Firestore
-               │
-               ▼
-╔══════════════════════════════════╗
-║      LORA-SYS Web Dashboard      ║
-║     https://lora-sys.vercel.app  ║
-╚══════════════════════════════════╝
-```
+Module| Functionality
+Real-Time Monitoring| Displays incoming RSSI and SNR telemetry.
+Environmental Analytics| Visualizes temperature and humidity alongside RF measurements.
+GPS Visualization| Displays transmitter coordinates and location information.
+RF Analytics| Presents historical signal trends and telemetry patterns.
+AI Diagnostics| Uses Llama 3.3 through OpenRouter for assisted signal analysis.
+PDF Reporting| Generates downloadable telemetry reports.
+CSV Export| Supports external processing and analysis of collected data.
+Cloud Integration| Uses Firestore for cloud-based telemetry synchronization.
 
 ---
 
-# 📦 Hardware Components
+3. System Architecture
 
-## 📡 Transmitter Node
+The platform follows a distributed IoT architecture consisting of four primary layers.
 
-| Component | Model | Purpose |
-|---|---|---|
-| Microcontroller | ESP32 | Processes sensor data & controls LoRa TX |
-| RF Module | LoRa SX1280 | 2.4GHz long-range RF transmission |
-| GPS Module | NEO-6M | Live geolocation tracking |
-| Environmental Sensor | DHT22 | Temperature & humidity acquisition |
+Layer 1 — Transmitter Node
 
----
+Responsible for collecting environmental and geographical information and transmitting telemetry.
 
-## 📡 Receiver Gateway
+Components:
 
-| Component | Model | Purpose |
-|---|---|---|
-| Microcontroller | ESP32 | Parses incoming RF telemetry |
-| RF Module | LoRa SX1280 | Receives transmitted LoRa packets |
+- ESP32 microcontroller.
+- SX1280 LoRa transceiver.
+- DHT22 temperature and humidity sensor.
+- NEO-6M GPS module.
 
----
+Layer 2 — Wireless Communication
 
-# 🔁 Data Flow Pipeline
+The SX1280 establishes the wireless communication link between the transmitter and receiver.
 
-```text
-DHT22 Sensor ──┐
-               │
-NEO-6M GPS ────┼──► ESP32 TX
+The receiver obtains the transmitted telemetry and extracts the available signal-quality information.
+
+Layer 3 — Receiver Gateway
+
+The receiver-side ESP32 handles incoming wireless packets and forwards the processed telemetry to the cloud infrastructure.
+
+Layer 4 — Cloud & Intelligence Dashboard
+
+Google Firestore stores the telemetry, while the React-based dashboard provides real-time visualization, analytics and reporting.
+
+       TRANSMITTER NODE
+  ┌─────────────────────────┐
+  │       ESP32             │
+  │                         │
+  │  DHT22 Environmental    │
+  │  NEO-6M GPS             │
+  │  SX1280 LoRa TX         │
+  └────────────┬────────────┘
                │
                ▼
-      LoRa SX1280 (TX)
+       WIRELESS RF LINK
                │
-══════════ RF SIGNAL ══════════
+               ▼
+  ┌─────────────────────────┐
+  │    RECEIVER GATEWAY     │
+  │                         │
+  │  SX1280 LoRa RX         │
+  │  ESP32 Controller       │
+  └────────────┬────────────┘
                │
-      LoRa SX1280 (RX)
                ▼
-           ESP32 RX
+       GOOGLE FIRESTORE
+               │
                ▼
-       Google Firestore
-               ▼
-      LORA-SYS Dashboard
-```
+  ┌─────────────────────────┐
+  │     LORA-SYS DASHBOARD  │
+  │                         │
+  │  Live Telemetry         │
+  │  RF Analytics           │
+  │  GPS Visualization      │
+  │  AI Diagnostics         │
+  │  Report Generation      │
+  └─────────────────────────┘
 
 ---
 
-# 🛠️ Technology Stack
+4. Hardware Architecture
 
-# 🖥️ Frontend
+Transmitter Node
 
-| Technology | Role |
-|---|---|
-| React 18 + TypeScript | Core frontend framework |
-| Tailwind CSS | Cyber-grid UI styling |
-| Framer Motion | Animations & signal effects |
-| Recharts | RF analytics visualizations |
+Component| Model| Function
+Microcontroller| ESP32| Sensor acquisition and transmission control
+RF Transceiver| SX1280| Wireless LoRa communication
+GPS Receiver| NEO-6M| Geographic coordinate acquisition
+Environmental Sensor| DHT22| Temperature and humidity measurement
 
----
+Receiver Gateway
 
-# ☁️ Backend & AI
-
-| Technology | Role |
-|---|---|
-| Google Firestore | Real-time telemetry database |
-| OpenRouter + Llama 3.3 70B | AI anomaly diagnostics |
-| jsPDF | Automated PDF report generation |
-| jspdf-autotable | Structured telemetry reports |
+Component| Model| Function
+Microcontroller| ESP32| Packet reception and processing
+RF Transceiver| SX1280| Wireless telemetry reception
 
 ---
 
-# 🔌 Embedded Systems
+5. Technology Stack
 
-| Technology | Role |
-|---|---|
-| Arduino IDE | Firmware development |
-| ESP32 Arduino Core | ESP32 board support |
-| SX1280 Library | LoRa communication driver |
-| TinyGPS++ | GPS NMEA parsing |
-| DHT Sensor Library | Environmental data acquisition |
+Frontend
+
+Technology| Application
+React 18| Component-based dashboard
+TypeScript| Type-safe application development
+Tailwind CSS| Responsive interface styling
+Framer Motion| UI animations and transitions
+Recharts| Telemetry and RF analytics visualization
+
+Cloud & AI
+
+Technology| Application
+Google Firebase Firestore| Cloud telemetry database
+OpenRouter| AI model integration
+Llama 3.3 70B| AI-assisted signal diagnostics
+jsPDF| PDF report generation
+jspdf-autotable| Structured report tables
+
+Embedded Development
+
+Technology| Application
+Arduino IDE| Firmware development
+ESP32 Arduino Core| Microcontroller support
+SX1280 Library| RF communication interface
+TinyGPS++| GPS data parsing
+DHT Sensor Library| Environmental data acquisition
 
 ---
 
-# 📊 Signal Quality Index (SQI)
+6. Signal Quality Analysis
 
-| Signal Status | RSSI Range | SNR Range | Indicator |
-|---|---|---|---|
-| 🟢 **Optimal** | > -70 dBm | > 5 dB | Excellent |
-| 🔵 **Stable** | -70 to -85 dBm | 0 to 5 dB | Good |
-| 🟡 **Moderate** | -85 to -100 dBm | -5 to 0 dB | Average |
-| 🔴 **Critical** | < -100 dBm | < -5 dB | Poor |
+LORA-SYS uses RSSI and SNR as primary indicators for understanding received wireless signal conditions.
+
+RSSI — Received Signal Strength Indicator
+
+Measures the received signal power, expressed in dBm.
+
+A less negative RSSI generally indicates a stronger received signal.
+
+SNR — Signal-to-Noise Ratio
+
+Represents the relationship between received signal power and background noise, expressed in dB.
+
+Higher SNR generally indicates better signal quality.
+
+Signal Quality Index
+
+The dashboard uses configurable signal-quality categories to simplify the interpretation of RF telemetry.
+
+Status| RSSI| SNR
+🟢 Optimal| Above -70 dBm| Above 5 dB
+🔵 Stable| -70 to -85 dBm| 0 to 5 dB
+🟡 Moderate| -85 to -100 dBm| -5 to 0 dB
+🔴 Critical| Below -100 dBm| Below -5 dB
+
+These are application-level classification thresholds, not universal LoRa performance standards.
 
 ---
 
-# 📂 Project Structure
+7. Data Processing Pipeline
 
-```bash
-src/
-├── components/
-│   ├── analytics/        # RF charts & telemetry visualizations
-│   └── ui/               # Reusable futuristic UI components
+The complete telemetry pipeline follows this sequence:
+
+1. Data Acquisition: DHT22 and NEO-6M collect environmental and GPS information.
+2. Embedded Processing: ESP32 processes the acquired telemetry.
+3. RF Transmission: SX1280 transmits the telemetry over the wireless link.
+4. Signal Reception: Receiver gateway obtains the wireless packets and signal measurements.
+5. Cloud Synchronization: Processed telemetry is forwarded to Firestore.
+6. Dashboard Visualization: React retrieves and presents the available telemetry.
+7. Intelligence & Reporting: Analytics, AI-assisted diagnostics and downloadable reports provide additional insights.
+
+---
+
+8. Repository Structure
+
+Lora-sys/
 │
-├── lib/
-│   ├── analytics.ts      # RF propagation & distance calculations
-│   └── firebase.ts       # Firestore configuration & listeners
+├── src/
+│   ├── components/
+│   │   ├── analytics/
+│   │   │   └── RF visualization components
+│   │   │
+│   │   └── ui/
+│   │       └── Reusable interface components
+│   │
+│   ├── lib/
+│   │   ├── analytics.ts
+│   │   └── firebase.ts
+│   │
+│   ├── App.tsx
+│   ├── types.ts
+│   └── main.tsx
 │
-├── App.tsx               # Main dashboard application
-├── types.ts              # Shared telemetry interfaces
-└── main.tsx              # Application entry point
-```
+├── public/
+├── package.json
+├── tsconfig.json
+└── README.md
+
+The structure above represents the documented application organization; additional firmware directories can be included if firmware source is maintained in this repository.
 
 ---
 
-# 🚀 Getting Started
+9. Getting Started
 
-## 1️⃣ Clone Repository
+Prerequisites
 
-```bash
-git clone https://github.com/your-username/lora-sys.git
-cd lora-sys
-```
+- Node.js and npm.
+- Git.
+- Firebase project with Firestore configured.
+- OpenRouter API access for AI diagnostics.
+- Arduino IDE for embedded firmware development.
 
----
+Step 1 — Clone Repository
 
-## 2️⃣ Install Dependencies
+git clone https://github.com/arnav-rath11/Lora-sys.git
+cd Lora-sys
 
-```bash
+Step 2 — Install Dependencies
+
 npm install
-```
 
----
+Step 3 — Configure Firebase
 
-## 3️⃣ Configure Firebase
+Configure the Firebase project credentials using the application's expected configuration structure.
 
-Place your Firebase configuration inside:
+Ensure that credentials and private configuration files are not committed to the public repository.
 
-```bash
-src/lib/firebase-applet-config.json
-```
+Step 4 — Configure AI Integration
 
----
+Configure the OpenRouter integration through a secure server-side environment.
 
-## 4️⃣ Configure OpenRouter API
+Avoid exposing private API keys through publicly accessible frontend environment variables.
 
-Create a `.env` file:
+Step 5 — Start Development Server
 
-```env
-VITE_OPENROUTER_API_KEY=your_api_key_here
-```
-
----
-
-## 5️⃣ Run Development Server
-
-```bash
 npm run dev
-```
+
+Open the local development URL provided by Vite.
+
+Step 6 — Configure Embedded Hardware
+
+1. Open Arduino IDE.
+2. Install the ESP32 board package.
+3. Install the required sensor, GPS and SX1280 libraries.
+4. Configure the transmitter firmware.
+5. Configure the receiver gateway firmware.
+6. Connect the hardware and verify telemetry transmission.
 
 ---
 
-## 6️⃣ Flash ESP32 Firmware
+10. Future Development
 
-1. Open Arduino IDE  
-2. Install ESP32 board package  
-3. Install required libraries  
-4. Flash TX firmware to transmitter ESP32  
-5. Flash RX firmware to receiver ESP32  
+The platform provides a foundation for further development in RF monitoring and intelligent IoT communication.
 
----
+Potential enhancements include:
 
-# 🧪 Future Enhancements
-
-- 📡 Multi-node mesh intelligence
-- 🛰️ Satellite-assisted telemetry uplink
-- 📈 Predictive RF degradation forecasting
-- 🤖 ML-based propagation prediction
-- 🌍 3D terrain-aware signal mapping
-- 📱 Native mobile intelligence app
+- Multi-node wireless monitoring.
+- Predictive RF signal degradation analysis.
+- Machine-learning-based propagation modelling.
+- Terrain-aware signal visualization.
+- Extended environmental correlation analysis.
+- Mobile application integration.
+- Advanced gateway monitoring and diagnostics.
 
 ---
 
-# 👥 Collaborators
+11. Contributors
 
-<div align="center">
+<p align="center">
+  <a href="https://github.com/arnav-rath11">
+    <img src="https://github.com/arnav-rath11.png" width="90" alt="Arnav Rath"/>
+    <br/><b>Arnav Rath</b>
+  </a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/akshatkarwa1">
+    <img src="https://github.com/akshatkarwa1.png" width="90" alt="Akshat Karwa"/>
+    <br/><b>Akshat Karwa</b>
+  </a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/Pxlanq">
+    <img src="https://github.com/Pxlanq.png" width="90" alt="Pxlanq"/>
+    <br/><b>Pxlanq</b>
+  </a>
+</p>---
 
-<table>
-<tr>
+12. Live Deployment
 
-<td align="center">
-<a href="https://github.com/arnav-rath11">
-<img src="https://github.com/arnav-rath11.png" width="100px;" alt="arnav-rath11"/>
-<br/>
-<b>Arnav Rath</b>
-</a>
-</td>
+<p align="center">
+  <a href="https://lora-sys.vercel.app/">
+    <img src="https://img.shields.io/badge/OPEN%20LIVE%20PLATFORM-LORA--SYS-00CED1?style=for-the-badge&logo=vercel&logoColor=white" />
+  </a>
+</p><p align="center">
+  <b>Built at the intersection of Embedded Systems, RF Engineering, IoT and Cloud Intelligence.</b>
+</p>---
 
-<td align="center">
-<a href="https://github.com/akshatkarwa1">
-<img src="https://github.com/akshatkarwa1.png" width="100px;" alt="akshatkarwa1"/>
-<br/>
-<b>Akshat Karwa</b>
-</a>
-</td>
-
-<td align="center">
-<a href="https://github.com/Pxlanq">
-<img src="https://github.com/Pxlanq.png" width="100px;" alt="Pxlanq"/>
-<br/>
-<b>Pxlanq</b>
-</a>
-</td>
-
-</tr>
-</table>
-
-</div>
-
----
-
-# 🌐 Live Deployment
-
-<div align="center">
-
-[![Live Demo](https://img.shields.io/badge/🚀%20Launch-LORA--SYS-00FFFF?style=for-the-badge&labelColor=0a0a0a)](https://lora-sys.vercel.app/)
-
-<br/><br/>
-
-### ⚡ Built for the Next Generation of IoT Connectivity
-
-</div>
+<p align="center">
+  ⭐ If you find this project interesting, consider starring the repository!
+</p>
